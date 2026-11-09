@@ -249,9 +249,17 @@ repo              = runtime\hermes-agent
 mode              = strict                          ; strict | lan | permissive
 local_base_url    = http://127.0.0.1:11434/v1      ; Ollama / LM Studio / llama.cpp server
 local_model       = qwen3:14b
-gateway_port      = 8787                            ; loopback only
+gateway_port      = 8787                            ; advisory only - see note below
 allow_lan         = false
 ```
+
+> **Note on `gateway_port`.** The Hermes gateway binds an OS-chosen *ephemeral*
+> loopback port (`start_gateway_api(runner, host="127.0.0.1", port=0)`), and the
+> desktop discovers it through the gateway's control pipe rather than a fixed
+> port. `gateway_port` here is therefore informational: it is not read by the
+> Electron backend and reserving that port in Windows is unnecessary. Do not
+> diagnose connection failures by checking whether the port is listening — use
+> `launcher\verify-offline.ps1` or `launcher\recover-gateway.ps1` instead.
 
 Equivalent environment the launcher exports before starting `app\Hermes.exe`:
 
@@ -373,7 +381,7 @@ The desktop `electron-updater` feed (`publish` in `electron-builder.config.cjs`,
 | LLM inference | `model.base_url` -> `127.0.0.1` (Ollama, LM Studio, llama.cpp server) | Model weights must be downloaded on the build host and shipped in `runtime\models\` or installed before the air gap |
 | Vision / auxiliary tasks | `auxiliary.vision.provider` pointed at the local model | Cloud aux fallback is disabled in `strict` mode |
 | Browser tool against localhost | Chromium auto-spawn for LAN/localhost URLs | Only when `allow_lan = true` |
-| Loopback gateway | `gateway_port = 8787` | Same-machine clients only |
+| Loopback gateway | gateway binds `127.0.0.1` on an ephemeral port | Same-machine clients only; `gateway_port` in the ini is advisory, not a bound port |
 
 ### 6.2 Requires internet (degrades, never crashes)
 

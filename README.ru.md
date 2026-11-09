@@ -26,7 +26,7 @@
 - 🔐 **Целостность прежде всего**: `checksums.sha256` (58 165 записей) проверяется при установке
 - 🧩 **Безопасные офлайн-навыки**: сетевые навыки автоматически отключаются с указанием причины
 - 🔄 **Безопасные офлайн-обновления**: проверка манифеста и checksum, бэкап, обновление по компонентам, запрет даунгрейда
-- ⚙️ **Настраиваемые пути**: roots data/work/cache, порт gateway (по умолчанию **8942**), URL локальной модели
+- ⚙️ **Настраиваемые пути**: roots data/work/cache, порт gateway порт gateway (`gateway_port` в ini рекомендательный — gateway использует ephemeralный loopback-порт, выбранный ОС), URL локальной модели
 - ✅ **Протестировано end-to-end** на Windows 11: распаковка → установка → проверка → запуск; 4 тестовые suites зелёные
 
 ## Требования
@@ -46,7 +46,7 @@
    Неинтерактивно:
    ```powershell
    powershell -NoProfile -ExecutionPolicy Bypass -File launcher\setup.ps1 `
-     -NonInteractive -GatewayPort 8942 -DataRoot E:\hermes-data -LocalBaseUrl http://127.0.0.1:11434/v1 -LocalModel llama3
+     -NonInteractive -GatewayPort 8642 -DataRoot E:\hermes-data -LocalBaseUrl http://127.0.0.1:11434/v1 -LocalModel llama3
    ```
 4. Проверка: `launcher\verify-offline.ps1`
 5. Запуск: двойной клик по `launcher\HermesPortable.exe`

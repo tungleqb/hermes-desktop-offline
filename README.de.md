@@ -26,7 +26,7 @@ Weitere Sprachen: [English](README.md) · [简体中文](README.zh-CN.md) · [Ti
 - 🔐 **Integrität zuerst**: `checksums.sha256` (58.165 Einträge) beim Setup geprüft
 - 🧩 **Offline-sichere Skills**: netzabhängige Skills werden automatisch deaktiviert
 - 🔄 **Sichere Offline-Updates**: Manifest- und Checksummen-Validierung, Backup, Komponenten-Updates, Downgrade-Verweigerung
-- ⚙️ **Konfigurierbare Pfade**: Data/Work/Cache-Roots, Gateway-Port (Standard **8942**), lokale Modell-URL
+- ⚙️ **Konfigurierbare Pfade**: Data/Work/Cache-Roots, lokale Modell-URL. (`gateway_port` in der ini ist nur informativ — das Gateway nutzt einen vom OS gew?hlten ephemeren Loopback-Port.)
 - ✅ **End-to-end getestet** auf Windows 11: Extract → Setup → Verify → Smoke-Launch; 4 Testsuiten grün
 
 ## Anforderungen
@@ -46,7 +46,7 @@ Weitere Sprachen: [English](README.md) · [简体中文](README.zh-CN.md) · [Ti
    Nicht-interaktiv:
    ```powershell
    powershell -NoProfile -ExecutionPolicy Bypass -File launcher\setup.ps1 `
-     -NonInteractive -GatewayPort 8942 -DataRoot E:\hermes-data -LocalBaseUrl http://127.0.0.1:11434/v1 -LocalModel llama3
+     -NonInteractive -GatewayPort 8642 -DataRoot E:\hermes-data -LocalBaseUrl http://127.0.0.1:11434/v1 -LocalModel llama3
    ```
 4. Prüfen: `launcher\verify-offline.ps1`
 5. Starten: Doppelklick auf `launcher\HermesPortable.exe`

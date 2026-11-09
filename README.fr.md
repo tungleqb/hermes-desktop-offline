@@ -26,7 +26,7 @@ Autres langues : [English](README.md) · [简体中文](README.zh-CN.md) · [Ti�
 - 🔐 **Intégrité d'abord** : `checksums.sha256` (58 165 entrées) vérifié lors du setup.
 - 🧩 **Skills offline-sûrs** : les skills dépendants du réseau sont désactivés avec une raison claire.
 - 🔄 **Mises à jour offline sûres** : validation du manifeste et des checksums, sauvegarde, mise à jour par composant, refus du downgrade.
-- ⚙️ **Chemins configurables** : racines data/work/cache, port gateway (par défaut **8942**), URL du modèle local.
+- ⚙️ **Chemins configurables** : racines data/work/cache, port gateway port gateway (l’ini `gateway_port` est indicatif : le gateway utilise un port loopback éphémère choisi par l’OS), URL du modèle local.
 - ✅ **Testé de bout en bout** sur Windows 11 : extraction → setup → vérification → lancement ; 4 suites de tests vertes.
 
 ## Prérequis
@@ -46,7 +46,7 @@ Autres langues : [English](README.md) · [简体中文](README.zh-CN.md) · [Ti�
    Non interactif :
    ```powershell
    powershell -NoProfile -ExecutionPolicy Bypass -File launcher\setup.ps1 `
-     -NonInteractive -GatewayPort 8942 -DataRoot E:\hermes-data -LocalBaseUrl http://127.0.0.1:11434/v1 -LocalModel llama3
+     -NonInteractive -GatewayPort 8642 -DataRoot E:\hermes-data -LocalBaseUrl http://127.0.0.1:11434/v1 -LocalModel llama3
    ```
 4. Vérifiez :
    ```powershell

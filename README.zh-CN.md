@@ -22,11 +22,11 @@
 
 ## 亮点
 
-- 📦 **单一 ZIP 包含一切**（约 1.82 GiB，58,166 个文件）：Electron 应用 + Agent 载荷 + Python 3.14.9 运行时 + 技能包 + 启动器 + 文档。
-- 🔐 **完整性优先**：`checksums.sha256`（58,165 条）在 setup 时校验；缺失或被篡改的文件立即报告。
+- 📦 **单一 ZIP 包含一切**（约 1.82 GiB，58,180 个文件）：Electron 应用 + Agent 载荷 + Python 3.14.9 运行时 + 技能包 + 启动器 + 文档。
+- 🔐 **完整性优先**：`checksums.sha256`（58,179 条）在 setup 时校验；缺失或被篡改的文件立即报告。
 - 🧩 **离网技能策略**：扫描技能的网络依赖；离网安全的技能启用，云端依赖技能禁用并说明原因。
 - 🔄 **安全的离网更新**：`update-offline.ps1` 校验清单与校验和、备份当前安装、按组件更新、拒绝版本降级。
-- ⚙️ **可配置路径**：安装根目录、数据/工作/缓存目录、网关端口（默认 **8942**，避免与常见开发端口冲突）、本地模型 Base URL。
+- ⚙️ **可配置路径**：安装根目录、数据/工作/缓存目录、网关端口（ini 中的 `gateway_port` 仅供参考 — 网关绑定操作系统选择的临时回环端口）、本地模型 Base URL。
 - ✅ **端到端测试**：在 Windows 11 上执行 解压 → setup → verify → 启动冒烟测试；4 个测试套件（校验和、清单架构、启动器环境、更新往返）全部通过。
 
 ## 系统要求
@@ -50,7 +50,7 @@
    非交互模式 + 自定义路径：
    ```powershell
    powershell -NoProfile -ExecutionPolicy Bypass -File launcher\setup.ps1 `
-     -NonInteractive -GatewayPort 8942 -DataRoot E:\hermes-data -LocalBaseUrl http://127.0.0.1:11434/v1 -LocalModel llama3
+     -NonInteractive -GatewayPort 8642 -DataRoot E:\hermes-data -LocalBaseUrl http://127.0.0.1:11434/v1 -LocalModel llama3
    ```
 4. 验证就绪状态（即使未 setup 也能运行 —— 自动初始化配置）：
    ```powershell
@@ -89,7 +89,7 @@
 
 **能用自己的模型吗？** 可以 —— 任何 OpenAI 兼容端点。setup 时设置 `-LocalBaseUrl`/`-LocalModel`，或编辑 `data\config.yaml`。
 
-**为什么用 8942 端口？** 避开常见开发端口（8642、8643、9119、9120、5678、8080、8090），与其他本地服务共存。用 `-GatewayPort` 更改。
+**网关使用哪个端口？** 没有固定端口。网关绑定操作系统选择的**临时**回环端口，桌面应用从 `gateway ensure` 响应中读取该端口，因此 `config\hermes-portable.ini` 中的 `gateway_port` 仅供参考。不要在防火墙规则或书签中硬编码端口。
 
 ## 许可证
 

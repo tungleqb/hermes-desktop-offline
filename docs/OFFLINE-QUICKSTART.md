@@ -1,17 +1,18 @@
-# Hermes Desktop Offline - Quick Start (air-gapped Windows)
+# Hermes Desktop Offline — Quick Start (air-gapped Windows)
 
 ## 1. What you get
 A portable ZIP bundle:
 ```
 Hermes-Offline-0.22.5-offline-win-x64.zip
-  app/              Electron desktop app (win-unpacked, agent payload embedded)
-  runtime/          pointer/README (payload lives in app\resources\agent-payload)
-  skills-bundle/    skills, optional-skills, plugins, third-party skills
-  config/           config.yaml.template, providers.local.yaml
-  launcher/         HermesPortable.exe, setup.ps1, verify-offline.ps1, update-offline.ps1
-  docs/             this quickstart + architecture docs
-  manifest.json     bundle metadata (version, commit, components)
-  checksums.sha256  integrity list
+├── app/              Electron desktop app (win-unpacked, agent payload embedded)
+├── runtime/          pointer/README (payload lives in app\resources\agent-payload)
+├── skills-bundle/    skills, optional-skills, plugins, third-party skills
+├── config/           config.yaml.template, providers.local.yaml
+├── launcher/         HermesPortable.exe, HermesPortable.cmd, setup.ps1,
+│                     verify-offline.ps1, recover-gateway.ps1, update-offline.ps1
+├── docs/             this quickstart + architecture docs
+├── manifest.json     bundle metadata (version, commit, components)
+└── checksums.sha256  integrity list
 ```
 
 ## 2. Install (first run)
@@ -23,8 +24,6 @@ Hermes-Offline-0.22.5-offline-win-x64.zip
    - Choose `data_root` (HERMES_HOME: sessions, memories, skills state)
    - Choose `work_root` (agent working directory)
    - Set local model base URL (default `http://127.0.0.1:11434/v1` = Ollama)
-   - Set `gateway_port` if 8942 conflicts with existing services:
-     `setup.ps1 -GatewayPort 9100` (pick any free port; avoid 8642/8643/9119/9120/5678/8080/8090/10001-10006 on WindyPC)
 3. Verify:
    ```powershell
    powershell -NoProfile -ExecutionPolicy Bypass -File launcher\verify-offline.ps1
@@ -34,6 +33,12 @@ Hermes-Offline-0.22.5-offline-win-x64.zip
 - Double-click `launcher\HermesPortable.exe`, or
 - `launcher\HermesPortable.cmd` (no compile needed), or
 - run `app\hermes-bf0203a.exe` directly.
+
+Always prefer the launcher. It pins `HERMES_HOME` to the bundle's `data\` folder,
+clears stale gateway bookkeeping (`gateway.pid`, `gateway.lock`, `gateway_state.json`,
+`gateway-starts.log`, `active_profile`) and strips leftover `hermes` entries from `PATH`
+before starting the app. Launching `app\hermes-bf0203a.exe` directly inherits whatever
+`HERMES_HOME` / `PATH` the machine has, which is the usual cause of "Hermes couldn't start".
 
 ## 4. Local model
 Edit `data\config.yaml`:
@@ -53,7 +58,76 @@ powershell -NoProfile -ExecutionPolicy Bypass -File launcher\update-offline.ps1 
 ```
 The updater: validates manifest + checksums, refuses downgrades, backs up the old install, applies components, re-seals the payload, and runs verification.
 
-## 6. Offline rules
+## 6. If Hermes won't start ("Hermes couldn't start")
+
+Symptom:
+
+```
+Error invoking remote method 'hermes:connection':
+Error: hermes gateway ensure produced no result (exit 1).
+Update Hermes or check the profile, then retry.
+```
+
+or, in `data\logs\gateway.log`, lines such as
+`control pipe server PID <n> refused as gateway_other_session`.
+
+This is almost always one of two things on a Windows machine:
+
+1. **Stale gateway bookkeeping** — `data\gateway.pid` / `gateway.lock` /
+   `gateway_state.json` still point at a gateway process that no longer exists, so
+   discovery probes a dead control pipe and gives up.
+2. **More than one gateway running** — every copy of the bundle on the machine spawns
+   its own detached gateway. Hermes supports exactly **one** gateway process per machine
+   (all profiles share it), so extra copies from old `test-install*` folders or a second
+   `HERMES_HOME` collide.
+
+Run the recovery sweep (it never deletes chats, memories or settings):
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File launcher\recover-gateway.ps1 -StopForeign -TelegramOff
+```
+
+Useful flags:
+
+| Flag | Meaning |
+|---|---|
+| `-DryRun` | Report what would be cleaned, change nothing |
+| `-AllHomes` | Sweep every Hermes home found on the machine, not just `data\` |
+| `-StopForeign` | Terminate gateway processes that are not the recorded owner |
+| `-TelegramOff` | Set `telegram.enabled: false` so a revoked bot token cannot abort startup |
+| `-NoEnsure` | Clean state but do not start a gateway (faster) |
+| `-Quiet` | Only print the final verdict |
+
+Then verify:
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File launcher\verify-offline.ps1
+```
+
+The last check runs `hermes gateway ensure --json` and PASSes only when the gateway
+reports `"state": "ready"` and prints its loopback endpoint.
+
+### Notes that matter offline
+
+- The gateway HTTP port is **ephemeral** (the OS picks it). `gateway_port` in
+  `config\hermes-portable.ini` and any `gateway.port` in `config.yaml` are advisory and
+  are not used by the desktop app — do not try to reserve a port.
+- A messaging platform with a bad credential (for example a revoked Telegram bot token)
+  makes the gateway exit with a non-retryable startup conflict, which surfaces as the
+  same "couldn't start" banner. Keep platform tokens out of `config.yaml` unless the
+  platform is actually used.
+- `HERMES_HOME` set in the Windows user environment overrides the bundle. The launcher
+  overrides it for the app process; if you want it fixed permanently, run `launcher\setup.ps1`
+  and use the `data_root` it writes.
+- To restore an older session history, use the official backup archive:
+  ```powershell
+  launcher\..\app\resources\agent-payload\bin\hermes.exe import session-backup.zip --force
+  ```
+  with `HERMES_HOME` pointed at your `data\` folder. Import deliberately skips
+  `gateway.pid`, `gateway.lock` and `gateway_state.json`, so it cannot re-introduce
+  stale gateway state.
+
+## 7. Offline rules
 - 31 skills are offline-capable and enabled; 180 network-dependent skills are shipped but disabled by default.
 - Web toolsets are off (`toolsets.web: false`).
 - No cloud provider keys are required or used.

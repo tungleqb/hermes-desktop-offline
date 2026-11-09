@@ -22,11 +22,11 @@ Otros idiomas: [English](README.md) · [简体中文](README.zh-CN.md) · [Tiế
 
 ## Características destacadas
 
-- 📦 **Un solo ZIP** (~1.82 GiB, 58,166 archivos): Electron + payload + Python 3.14.9 + skills + launcher + docs.
-- 🔐 **Integridad primero**: `checksums.sha256` (58,165 entradas) verificado en setup.
+- 📦 **Un solo ZIP** (~1.82 GiB, 58,180 archivos): Electron + payload + Python 3.14.9 + skills + launcher + docs.
+- 🔐 **Integridad primero**: `checksums.sha256` (58,179 entradas) verificado en setup.
 - 🧩 **Skills offline-safe**: los skills con dependencias de red se desactivan con motivo explícito.
 - 🔄 **Actualizaciones seguras sin red**: valida manifiesto y checksums, hace backup, actualiza por componentes, rechaza versiones anteriores.
-- ⚙️ **Rutas configurables**: root de datos/trabajo/cache, puerto gateway (por defecto **8942**), URL del modelo local.
+- ⚙️ **Rutas configurables**: root de datos/trabajo/cache, URL del modelo local. (`gateway_port` en el ini es solo orientativo: el gateway usa un puerto ephemeral elegido por el SO.)
 - ✅ **Probado end-to-end** en Windows 11: extract → setup → verify → smoke launch; 4 suites de tests en verde.
 
 ## Requisitos
@@ -46,7 +46,7 @@ Otros idiomas: [English](README.md) · [简体中文](README.zh-CN.md) · [Tiế
    No interactivo:
    ```powershell
    powershell -NoProfile -ExecutionPolicy Bypass -File launcher\setup.ps1 `
-     -NonInteractive -GatewayPort 8942 -DataRoot E:\hermes-data -LocalBaseUrl http://127.0.0.1:11434/v1 -LocalModel llama3
+     -NonInteractive -GatewayPort 8642 -DataRoot E:\hermes-data -LocalBaseUrl http://127.0.0.1:11434/v1 -LocalModel llama3
    ```
 4. Verifica:
    ```powershell

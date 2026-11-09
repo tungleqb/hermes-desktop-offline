@@ -22,11 +22,11 @@
 
 ## 特徴
 
-- 📦 **単一 ZIP すべて包含** (~1.82 GiB, 58,166 files): Electron + agent payload + Python 3.14.9 + skills + launcher + docs
-- 🔐 **integrity-first**: `checksums.sha256` (58,165 entries) setup 時検証
+- 📦 **単一 ZIP すべて包含** (~1.82 GiB, 58,180 files): Electron + agent payload + Python 3.14.9 + skills + launcher + docs
+- 🔐 **integrity-first**: `checksums.sha256` (58,179 entries) setup 時検証
 - 🧩 **offline-safe skills**: network 依存 skills 自動 disable（理由明示）
 - 🔄 **安全 offline update**: manifest + checksum 検証, backup, component-scoped update, downgrade 拒否
-- ⚙️ **path 設定可**: install root, data/work/cache root, gateway port (デフォルト **8942**), local model base URL
+- ⚙️ **path 設定可**: install root, data/work/cache root, gateway port gateway port (ini の `gateway_port` 参考値のみ — gateway は OS 選択の ephemeral loopback port を使用), local model base URL
 - ✅ **E2E 実測済み**: Windows 11 上で extract → setup → verify → launch smoke test; 4 test suites 全 PASS
 
 ## 要件
@@ -50,7 +50,7 @@
    non-interactive + custom path:
    ```powershell
    powershell -NoProfile -ExecutionPolicy Bypass -File launcher\setup.ps1 `
-     -NonInteractive -GatewayPort 8942 -DataRoot E:\hermes-data -LocalBaseUrl http://127.0.0.1:11434/v1 -LocalModel llama3
+     -NonInteractive -GatewayPort 8642 -DataRoot E:\hermes-data -LocalBaseUrl http://127.0.0.1:11434/v1 -LocalModel llama3
    ```
 4. verify (setup 前でも可 — config 自動 seed):
    ```powershell
@@ -76,7 +76,7 @@
 **internet 必要?** bundle 一度 download だけ。setup・verify・launch・update すべて offline。
 **どの skills offline?** 230 中 31 完全 offline (local file ops, document parsing, code tools 等)。180 network 依存 skills 自動 disable。
 **自分の model 可?** 可 — OpenAI-compatible endpoint なら `-LocalBaseUrl`/`-LocalModel` 設定 or `data\config.yaml` 編集。
-**port 8942?** 常见 dev port (8642, 8643, 9119, 9120, 5678, 8080, 8090) 回避。`-GatewayPort` 変更可。
+**gateway どの port?** 固定 port はない。gateway は OS 選択の ephemeral loopback port を bind する。desktop app は `gateway ensure` response から port 取得。`config\hermes-portable.ini` の `gateway_port` 参考値のみ。
 
 ## License
 

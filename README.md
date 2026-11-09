@@ -26,11 +26,11 @@ Other languages: [简体中文](README.zh-CN.md) · [Tiếng Việt](README.vi.m
 
 ## Highlights
 
-- 📦 **One ZIP, everything included** (~1.82 GiB, 58,166 files): Electron app + embedded agent payload + Python 3.14.9 runtime + skills bundle + launcher + docs.
-- 🔐 **Integrity-first**: `checksums.sha256` (58,165 entries) verified at setup; tampered or missing files are reported immediately.
+- 📦 **One ZIP, everything included** (~1.82 GiB, 58,180 files): Electron app + embedded agent payload + Python 3.14.9 runtime + skills bundle + launcher + docs.
+- 🔐 **Integrity-first**: `checksums.sha256` (58,179 entries) verified at setup; tampered or missing files are reported immediately.
 - 🧩 **Offline skill strategy**: skills are scanned for network dependencies; offline-safe ones are enabled, cloud-dependent ones are disabled with a clear reason.
 - 🔄 **Safe offline updates**: `update-offline.ps1` validates manifest + checksums, backs up the current install, applies component-scoped changes, and refuses version downgrades.
-- ⚙️ **Configurable paths**: install root, data root, work root, cache root, gateway port (default **8942** to avoid clashing with common dev ports), local model base URL.
+- ⚙️ **Configurable paths**: install root, data root, work root, cache root, local model base URL. (`gateway_port` in the ini is advisory only — the gateway binds an OS-chosen ephemeral loopback port.)
 - ✅ **Tested end-to-end**: extract → setup → verify → launch smoke test on Windows 11; 4 test suites (checksum, manifest schema, launcher env, update round-trip) all pass.
 
 ## Requirements
@@ -54,7 +54,7 @@ Other languages: [简体中文](README.zh-CN.md) · [Tiếng Việt](README.vi.m
    Non-interactive with custom paths:
    ```powershell
    powershell -NoProfile -ExecutionPolicy Bypass -File launcher\setup.ps1 `
-     -NonInteractive -GatewayPort 8942 -DataRoot E:\hermes-data -LocalBaseUrl http://127.0.0.1:11434/v1 -LocalModel llama3
+     -NonInteractive -GatewayPort 8642 -DataRoot E:\hermes-data -LocalBaseUrl http://127.0.0.1:11434/v1 -LocalModel llama3
    ```
 4. Verify readiness (works even before setup — it auto-seeds config):
    ```powershell
@@ -88,14 +88,27 @@ Other languages: [简体中文](README.zh-CN.md) · [Tiếng Việt](README.vi.m
 ## Repository layout
 
 ```
-launcher/          setup.ps1, verify-offline.ps1, update-offline.ps1, HermesPortable.exe/.cmd
-scripts/           build-offline.ps1, package-slim.ps1, skill_scan.py
+launcher/          setup.ps1, verify-offline.ps1, update-offline.ps1, recover-gateway.ps1, HermesPortable.exe/.cmd
+scripts/           build-offline.ps1, package-slim.ps1, skill_scan.py, recover-gateway.ps1
+installer/         HermesPortable.cmd, setup.ps1  (source staged by build-offline.ps1)
+tools/offline-fix-kit/  apply-fix.ps1 + hardened launcher files for an already-installed offline machine
 tests/             4 PowerShell test suites (checksum, manifest, launcher env, update round-trip)
 docs/              architecture, offline strategy, risks, test report, quickstart
 config/            config.yaml.template, providers.local.yaml
 ```
 
 > The 1.82 GiB bundle itself is distributed via GitHub Releases, not committed to the tree.
+
+## If Hermes won’t start
+
+If the desktop app shows “Hermes couldn’t start” or “hermes gateway ensure produced no result”, the gateway is not reachable from your Windows logon session. Run the recovery script, then re-verify:
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File launcher\recover-gateway.ps1 -StopForeign
+powershell -NoProfile -ExecutionPolicy Bypass -File launcher\verify-offline.ps1
+```
+
+Always launch Hermes through `launcher\HermesPortable.exe` or `launcher\HermesPortable.cmd` — they pin `HERMES_HOME` to `<root>\data`, clear stale gateway bookkeeping, and scrub inherited `PATH`/`HERMES_HOME` values that would otherwise point the app at a different install.
 
 ## FAQ
 
@@ -105,7 +118,7 @@ config/            config.yaml.template, providers.local.yaml
 
 **Can I use my own model?** Yes — any OpenAI-compatible endpoint. Set `-LocalBaseUrl`/`-LocalModel` at setup or edit `data\config.yaml`.
 
-**Why port 8942?** It avoids the common dev ports (8642, 8643, 9119, 9120, 5678, 8080, 8090) so the agent can coexist with other local services. Change it with `-GatewayPort`.
+**What port does the gateway use?** None you can predict. The gateway binds an OS-chosen **ephemeral** loopback port and the desktop app discovers it from the `gateway ensure` response, so `gateway_port` in `config\hermes-portable.ini` is advisory only. Do not hard-code a port in firewall rules or bookmarks.
 
 ## License
 

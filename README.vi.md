@@ -22,11 +22,11 @@ Ngôn ngữ khác: [English](README.md) · [简体中文](README.zh-CN.md) · [E
 
 ## Điểm nổi bật
 
-- 📦 **Một ZIP duy nhất** (~1.82 GiB, 58,166 files): Electron app + agent payload + Python 3.14.9 + skills + launcher + docs.
-- 🔐 **Integrity-first**: `checksums.sha256` (58,165 entries) verify khi setup; file missing/tampered báo ngay.
+- 📦 **Một ZIP duy nhất** (~1.82 GiB, 58,180 files): Electron app + agent payload + Python 3.14.9 + skills + launcher + docs.
+- 🔐 **Integrity-first**: `checksums.sha256` (58,179 entries) verify khi setup; file missing/tampered báo ngay.
 - 🧩 **Skills offline-safe**: scan dependency mạng; skill offline enable, skill cloud disable kèm lý do.
 - 🔄 **Update offline an toàn**: validate manifest + checksum, backup install hiện tại, update theo component, refuse downgrade.
-- ⚙️ **Path cấu hình được**: install root, data/work/cache root, gateway port (mặc định **8942** để tránh cổng 8642/8643/9119/9120), local model base URL.
+- ⚙️ **Path cấu hình được**: install root, data/work/cache root, gateway port gateway port (`gateway_port` trong ini chỉ mang tính advisory — gateway bind một port loopback ephemeral do OS chọn), local model base URL.
 - ✅ **Test E2E thực**: extract → setup → verify → launch smoke test trên Windows 11; 4 test suites (checksum, manifest, launcher env, update round-trip) đều PASS.
 
 ## Yêu cầu
@@ -50,7 +50,7 @@ Ngôn ngữ khác: [English](README.md) · [简体中文](README.zh-CN.md) · [E
    Non-interactive, custom path:
    ```powershell
    powershell -NoProfile -ExecutionPolicy Bypass -File launcher\setup.ps1 `
-     -NonInteractive -GatewayPort 8942 -DataRoot E:\hermes-data -LocalBaseUrl http://127.0.0.1:11434/v1 -LocalModel llama3
+     -NonInteractive -GatewayPort 8642 -DataRoot E:\hermes-data -LocalBaseUrl http://127.0.0.1:11434/v1 -LocalModel llama3
    ```
 4. Verify (chạy được cả khi chưa setup — tự seed config):
    ```powershell
@@ -89,7 +89,7 @@ Ngôn ngữ khác: [English](README.md) · [简体中文](README.zh-CN.md) · [E
 
 **Dùng model riêng được không?** Được — mọi endpoint OpenAI-compatible. Set `-LocalBaseUrl`/`-LocalModel` khi setup hoặc sửa `data\config.yaml`.
 
-**Vì sao port 8942?** Tránh cổng dev phổ biến (8642, 8643, 9119, 9120, 5678, 8080, 8090) để coexist với service local khác. Đổi bằng `-GatewayPort`.
+**Gateway dùng port nào?** Không có port cố định. Gateway bind một port loopback **ephemeral** do OS chọn, và desktop app đọc port từ response `gateway ensure`. Vì vậy `gateway_port` trong `config\hermes-portable.ini` chỉ mang tính advisory — đừng hard-code port trong firewall hoặc bookmark.
 
 ## License
 
