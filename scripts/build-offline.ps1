@@ -1,5 +1,5 @@
 <#
-  build-offline.ps1 — Build host script (internet-connected).
+  build-offline.ps1 - Build host script (internet-connected).
   Produces: artifacts\Hermes-Offline-<version>-win-x64.zip (+ sidecar manifest)
   Usage:  .\scripts\build-offline.ps1 -Commit bf0203a794a07aac3ff764972ab9087baa4e4f4e [-Variant bundled] [-Out artifacts]
 #>
@@ -25,7 +25,8 @@ Pop-Location
 
 $unpacked = "$Repo\apps\desktop\release\win-unpacked"
 $payload  = "$Repo\apps\desktop\build\agent-payload"
-if (-not (Test-Path "$unpacked\Hermes.exe")) { throw "win-unpacked missing Hermes.exe" }
+$appExe = Get-ChildItem $unpacked -File -Filter *.exe | Select-Object -First 1
+if (-not $appExe) { throw "win-unpacked missing app exe" }
 if (-not (Test-Path "$payload")) { throw "agent-payload missing" }
 
 # version from install-stamp
@@ -57,6 +58,44 @@ Copy-Item "$proj\installer\setup.ps1"          "$stage\launcher\setup.ps1"
 Copy-Item "$proj\installer\HermesPortable.cmd" "$stage\launcher\HermesPortable.cmd"
 Copy-Item "$proj\scripts\verify-offline.ps1"   "$stage\launcher\verify-offline.ps1"
 Copy-Item "$proj\scripts\update-offline.ps1"   "$stage\launcher\update-offline.ps1"
+Copy-Item "$proj\scripts\recover-gateway.ps1"  "$stage\launcher\recover-gateway.ps1" -ErrorAction SilentlyContinue
+
+# Portable launcher: build the .cs when a .NET SDK is available, otherwise ship the
+# .cmd fallback only (HermesPortable.cmd needs no compiler).
+if (Test-Path "$proj\launcher-src\HermesPortable.cs") {
+  Copy-Item "$proj\launcher-src\HermesPortable.cs" "$stage\launcher\HermesPortable.cs"
+  $launcherBuild = "$Out\launcher-build"
+  if (Test-Path $launcherBuild) { Remove-Item $launcherBuild -Recurse -Force }
+  New-Item -ItemType Directory -Force -Path $launcherBuild | Out-Null
+  Copy-Item "$proj\launcher-src\HermesPortable.cs" "$launcherBuild\HermesPortable.cs"
+  @"
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net9.0</TargetFramework>
+    <AssemblyName>HermesPortable</AssemblyName>
+  </PropertyGroup>
+</Project>
+"@ | Set-Content -Path "$launcherBuild\HermesPortable.csproj" -Encoding UTF8
+  try {
+    Push-Location $launcherBuild
+    dotnet build -c Release 2>&1 | Tee-Object -FilePath $log -Append
+    Pop-Location
+    if ($LASTEXITCODE -eq 0) {
+      $built = "$launcherBuild\bin\Release\net9.0"
+      foreach ($name in 'HermesPortable.exe','HermesPortable.dll','HermesPortable.runtimeconfig.json','HermesPortable.deps.json') {
+        if (Test-Path "$built\$name") { Copy-Item "$built\$name" "$stage\launcher\$name" }
+      }
+      Write-Host "launcher exe built into stage"
+    } else {
+      Write-Host "WARNING: dotnet build failed; shipping HermesPortable.cmd only"
+    }
+  } catch {
+    Pop-Location
+    Write-Host "WARNING: dotnet not available; shipping HermesPortable.cmd only"
+  }
+}
+
 Copy-Item "$proj\docs\OFFLINE-QUICKSTART.md"   "$stage\docs\OFFLINE-QUICKSTART.md" -ErrorAction SilentlyContinue
 
 Write-Host "== [3/5] checksums =="

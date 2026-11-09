@@ -1,14 +1,23 @@
 <#
-  update-offline.ps1 — apply a new offline bundle ZIP on an air-gapped machine.
+  update-offline.ps1 - apply a new offline bundle ZIP on an air-gapped machine.
   Usage: .\update-offline.ps1 -Zip D:\updates\Hermes-Offline-0.23.0-win-x64.zip [-Force] [-Component app|runtime|skills-bundle|launcher]
 #>
 param(
   [Parameter(Mandatory = $true)][string]$Zip,
   [switch]$Force,
+  [switch]$DataBackup,
   [string]$Component = ""
 )
 $ErrorActionPreference = 'Stop'
 $root = if ($env:HERMES_PORTABLE_ROOT) { $env:HERMES_PORTABLE_ROOT } else { Split-Path -Parent $PSScriptRoot }
+
+# Version strings in this channel look like "0.22.5-offline"; only the numeric part
+# is comparable, and the file name may carry a suffix such as ".patched".
+function NumericVersion([string]$v) {
+  $m = [regex]::Match("$v", '\d+(?:\.\d+)*')
+  if ($m.Success) { return $m.Value }
+  return ""
+}
 
 # 1. preflight
 if (-not (Test-Path $Zip)) { throw "ZIP not found: $Zip" }
@@ -19,10 +28,16 @@ Expand-Archive -Path $Zip -DestinationPath $staged
 $newManifest = Get-Content "$staged\manifest.json" -Raw | ConvertFrom-Json
 if ($newManifest.schemaVersion -ne 1) { throw "unsupported manifest schema" }
 if ($newManifest.target -ne 'win32-x64') { throw "target mismatch: $($newManifest.target)" }
-$zipNameVer = ($Zip -replace '.*Hermes-Offline-([0-9.]+)-win-x64\.zip', '$1')
-if ($zipNameVer -ne $newManifest.version) { throw "filename version ($zipNameVer) != manifest version ($($newManifest.version))" }
-if ($curManifest -and $newManifest.version -le $curManifest.version -and -not $Force) {
-  throw "refusing downgrade/equal version $($curManifest.version) -> $($newManifest.version) (use -Force)"
+$zipNameVer = ($Zip -replace '.*Hermes-Offline-([0-9.]+(?:-[a-z]+)?).*win-x64.*\.zip', '$1')
+if (-not $zipNameVer) { $zipNameVer = NumericVersion([System.IO.Path]::GetFileName($Zip)) }
+$zipVerNum = NumericVersion $zipNameVer
+$newVerNum = NumericVersion $newManifest.version
+if ($zipVerNum -ne $newVerNum) {
+  throw "filename version ($zipNameVer) != manifest version ($($newManifest.version))"
+}
+$curVerNum = if ($curManifest) { NumericVersion $curManifest.version } else { "" }
+if ($curVerNum -and ($newVerNum -lt $curVerNum) -and -not $Force) {
+  throw "refusing downgrade $($curManifest.version) -> $($newManifest.version) (use -Force)"
 }
 
 # 2. integrity
@@ -48,6 +63,14 @@ New-Item -ItemType Directory -Force -Path $backup | Out-Null
 foreach ($c in @('app', 'runtime', 'skills-bundle', 'launcher', 'manifest.json')) {
   if (Test-Path "$root\$c") { Copy-Item "$root\$c" "$backup\$c" -Recurse }
 }
+# Optional snapshot of the user data home (sessions, skills, memories, config).
+# Never overwritten by the update itself; this is only a safety copy.
+if ($DataBackup -and (Test-Path "$root\data")) {
+  foreach ($d in @('state.db', 'state.db-wal', 'state.db-shm', 'sessions', 'skills', 'config.yaml', 'memories', 'plugins')) {
+    if (Test-Path "$root\data\$d") { Copy-Item "$root\data\$d" "$backup\data\$d" -Recurse -Force }
+  }
+  Write-Host "Data snapshot -> $backup\data"
+}
 Write-Host "Backup -> $backup"
 
 # 5. apply
@@ -64,14 +87,18 @@ if (Test-Path "$staged\config") {
   Write-Host "config templates refreshed (user config untouched)"
 }
 
-# 6. re-seal payload
-$ini = Get-Content "$root\config\hermes-portable.ini" -Raw -ErrorAction SilentlyContinue
-if ($ini -match 'payload_placement\s*=\s*junction') {
-  $dst = "$root\app\resources\agent-payload"
-  if (Test-Path $dst) { Remove-Item $dst -Recurse -Force -ErrorAction SilentlyContinue }
-  New-Item -ItemType Junction -Path $dst -Target "$root\runtime" | Out-Null
-} else {
-  if (-not (Test-Path "$root\app\resources\agent-payload")) { Copy-Item "$root\runtime" "$root\app\resources\agent-payload" -Recurse }
+# 6. re-seal payload (only when the payload itself was replaced)
+if (($components -contains 'runtime') -or ($components -contains 'app')) {
+  $ini = Get-Content "$root\config\hermes-portable.ini" -Raw -ErrorAction SilentlyContinue
+  if ($ini -match 'payload_placement\s*=\s*junction') {
+    $dst = "$root\app\resources\agent-payload"
+    if (Test-Path $dst) { Remove-Item $dst -Recurse -Force -ErrorAction SilentlyContinue }
+    New-Item -ItemType Junction -Path $dst -Target "$root\runtime" | Out-Null
+  } else {
+    if (-not (Test-Path "$root\app\resources\agent-payload") -and (Test-Path "$root\runtime")) {
+      Copy-Item "$root\runtime" "$root\app\resources\agent-payload" -Recurse
+    }
+  }
 }
 
 # 7. verify
