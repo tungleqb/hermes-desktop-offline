@@ -4,7 +4,7 @@
 
 Other languages: [简体中文](README.zh-CN.md) · [Tiếng Việt](README.vi.md) · [Español](README.es.md) · [Français](README.fr.md) · [Deutsch](README.de.md) · [日本語](README.ja.md) · [Русский](README.ru.md)
 
-> **Hermes Desktop Offline** packages the [Hermes Agent](https://github.com/NousResearch/hermes-agent) desktop app into a self-contained, air-gap-ready Windows bundle: the Electron app, a bundled Python 3.14 runtime, the agent payload, and 230 skills — all verified by SHA-256 checksums, all running against your **local** model server (Ollama, LM Studio, vLLM on LAN). No cloud account, no API key, no network required after installation.
+> **Hermes Desktop Offline** packages the [Hermes Agent](https://github.com/NousResearch/hermes-agent) desktop app into a self-contained, air-gap-ready Windows bundle: the Electron app, a bundled Python 3.14 runtime, the agent payload, and 204 skills — all verified by SHA-256 checksums, all running against your **local** model server (Ollama, LM Studio, vLLM on LAN). No cloud account, no API key, no network required after installation.
 
 ![status](https://img.shields.io/badge/platform-Windows%2010%2F11-orange) ![e2e](https://img.shields.io/badge/E2E%20tests-6%2F6%20PASS-green) ![bundle](https://img.shields.io/badge/bundle-1.82%20GiB-blue)
 
@@ -19,15 +19,15 @@ Other languages: [简体中文](README.zh-CN.md) · [Tiếng Việt](README.vi.m
 | Data location | Vendor servers, account-linked | Everything stays in your install root (`data/`, `work/`, `cache/`) |
 | Install reproducibility | Fetches at install time | SHA-256 manifest: every file verified before first run |
 | Updates | Auto-update over internet | Offline update ZIP transferred by USB/network, integrity-checked, refuses downgrades, auto-backup |
-| Skills | Downloaded on demand | 230 skills bundled; 31 fully offline-capable, 180 network-dependent ones auto-disabled |
+| Skills | Downloaded on demand | 204 skills bundled; 29 fully offline-capable, 156 network-dependent ones auto-disabled |
 | Portability | Tied to `%USERPROFILE%` | Portable: custom `--DataRoot`, `--WorkRoot`, `--CacheRoot`; run from USB or any folder |
 
 **Use cases:** factories/lab networks with no internet, government/defence air-gapped PCs, privacy-sensitive work (medical, legal, finance), regions with unreliable connectivity, and anyone who wants a local LLM agent that never phones home.
 
 ## Highlights
 
-- 📦 **One ZIP, everything included** (~1.82 GiB, 58,180 files): Electron app + embedded agent payload + Python 3.14.9 runtime + skills bundle + launcher + docs.
-- 🔐 **Integrity-first**: `checksums.sha256` (58,179 entries) verified at setup; tampered or missing files are reported immediately.
+- 📦 **One ZIP, everything included** (~1.70 GiB, 56,981 files): Electron app + embedded agent payload + Python 3.14.9 runtime + skills bundle + launcher + docs.
+- 🔐 **Integrity-first**: `checksums.sha256` (56,979 entries) verified at setup; tampered or missing files are reported immediately.
 - 🧩 **Offline skill strategy**: skills are scanned for network dependencies; offline-safe ones are enabled, cloud-dependent ones are disabled with a clear reason.
 - 🔄 **Safe offline updates**: `update-offline.ps1` validates manifest + checksums, backs up the current install, applies component-scoped changes, and refuses version downgrades.
 - ⚙️ **Configurable paths**: install root, data root, work root, cache root, local model base URL. (`gateway_port` in the ini is advisory only — the gateway binds an OS-chosen ephemeral loopback port.)

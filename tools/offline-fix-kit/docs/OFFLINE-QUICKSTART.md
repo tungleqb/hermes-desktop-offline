@@ -1,18 +1,18 @@
-# Hermes Desktop Offline — Quick Start (air-gapped Windows)
+# Hermes Desktop Offline - Quick Start (air-gapped Windows)
 
 ## 1. What you get
 A portable ZIP bundle:
 ```
-Hermes-Offline-0.22.5-offline-win-x64.zip
-├── app/              Electron desktop app (win-unpacked, agent payload embedded)
-├── runtime/          pointer/README (payload lives in app\resources\agent-payload)
-├── skills-bundle/    skills, optional-skills, plugins, third-party skills
-├── config/           config.yaml.template, providers.local.yaml
-├── launcher/         HermesPortable.exe, HermesPortable.cmd, setup.ps1,
-│                     verify-offline.ps1, recover-gateway.ps1, update-offline.ps1
-├── docs/             this quickstart + architecture docs
-├── manifest.json     bundle metadata (version, commit, components)
-└── checksums.sha256  integrity list
+Hermes-Offline-1.0.6-offline-win-x64.zip
+  app/              Electron desktop app (win-unpacked, agent payload embedded)
+  runtime/          pointer/README (payload lives in app\resources\agent-payload)
+  skills-bundle/    skills, optional-skills, plugins, third-party skills
+  config/           config.yaml.template, providers.local.yaml
+  launcher/         HermesPortable.exe/.cmd, setup.ps1, verify-offline.ps1,
+                    recover-gateway.ps1, diagnose-backend.ps1, update-offline.ps1
+  docs/             this quickstart + architecture docs
+  manifest.json     bundle metadata (version, commit, components)
+  checksums.sha256  integrity list
 ```
 
 ## 2. Install (first run)
@@ -24,6 +24,8 @@ Hermes-Offline-0.22.5-offline-win-x64.zip
    - Choose `data_root` (HERMES_HOME: sessions, memories, skills state)
    - Choose `work_root` (agent working directory)
    - Set local model base URL (default `http://127.0.0.1:11434/v1` = Ollama)
+   - Set `gateway_port` if 8942 conflicts with existing services:
+     `setup.ps1 -GatewayPort 9100` (pick any free port; avoid 8642/8643/9119/9120/5678/8080/8090/10001-10006 on WindyPC)
 3. Verify:
    ```powershell
    powershell -NoProfile -ExecutionPolicy Bypass -File launcher\verify-offline.ps1
@@ -32,13 +34,7 @@ Hermes-Offline-0.22.5-offline-win-x64.zip
 ## 3. Launch
 - Double-click `launcher\HermesPortable.exe`, or
 - `launcher\HermesPortable.cmd` (no compile needed), or
-- run `app\hermes-bf0203a.exe` directly.
-
-Always prefer the launcher. It pins `HERMES_HOME` to the bundle's `data\` folder,
-clears stale gateway bookkeeping (`gateway.pid`, `gateway.lock`, `gateway_state.json`,
-`gateway-starts.log`, `active_profile`) and strips leftover `hermes` entries from `PATH`
-before starting the app. Launching `app\hermes-bf0203a.exe` directly inherits whatever
-`HERMES_HOME` / `PATH` the machine has, which is the usual cause of "Hermes couldn't start".
+- run the `app\hermes-*.exe` directly (the name carries the short commit, e.g. `app\hermes-aeae002.exe`).
 
 ## 4. Local model
 Edit `data\config.yaml`:
@@ -58,76 +54,58 @@ powershell -NoProfile -ExecutionPolicy Bypass -File launcher\update-offline.ps1 
 ```
 The updater: validates manifest + checksums, refuses downgrades, backs up the old install, applies components, re-seals the payload, and runs verification.
 
-## 6. If Hermes won't start ("Hermes couldn't start")
+## 6. If the backend check never finishes ("Checking…")
 
-Symptom:
+Symptom: the window opens but the status pill / Capabilities panel stays on
+"Checking execution backends…" or "Checking gateway" forever, and no chat works.
 
-```
-Error invoking remote method 'hermes:connection':
-Error: hermes gateway ensure produced no result (exit 1).
-Update Hermes or check the profile, then retry.
-```
-
-or, in `data\logs\gateway.log`, lines such as
-`control pipe server PID <n> refused as gateway_other_session`.
-
-This is almost always one of two things on a Windows machine:
-
-1. **Stale gateway bookkeeping** — `data\gateway.pid` / `gateway.lock` /
-   `gateway_state.json` still point at a gateway process that no longer exists, so
-   discovery probes a dead control pipe and gives up.
-2. **More than one gateway running** — every copy of the bundle on the machine spawns
-   its own detached gateway. Hermes supports exactly **one** gateway process per machine
-   (all profiles share it), so extra copies from old `test-install*` folders or a second
-   `HERMES_HOME` collide.
-
-Run the recovery sweep (it never deletes chats, memories or settings):
+Run the diagnostic first (read-only, changes nothing):
 
 ```powershell
-powershell -NoProfile -ExecutionPolicy Bypass -File launcher\recover-gateway.ps1 -StopForeign -TelegramOff
+powershell -NoProfile -ExecutionPolicy Bypass -File launcher\diagnose-backend.ps1
 ```
 
-Useful flags:
+It reports which launcher build you have, every `HERMES_HOME` on the machine, how many
+gateway processes are running and in which Windows logon session, and how long
+`hermes gateway ensure --json` takes. The desktop gives the gateway **60 s + 15 s grace**;
+a cold start normally takes 10–20 s, so anything over that shows up as a hang.
 
-| Flag | Meaning |
-|---|---|
-| `-DryRun` | Report what would be cleaned, change nothing |
-| `-AllHomes` | Sweep every Hermes home found on the machine, not just `data\` |
-| `-StopForeign` | Terminate gateway processes that are not the recorded owner |
-| `-TelegramOff` | Set `telegram.enabled: false` so a revoked bot token cannot abort startup |
-| `-NoEnsure` | Clean state but do not start a gateway (faster) |
-| `-Quiet` | Only print the final verdict |
+The four causes seen on fresh Windows 11 machines:
 
-Then verify:
+1. **Unpatched bundle.** The old `Hermes-Offline-0.22.5-offline-win-x64.zip` shipped a 619-byte
+   `HermesPortable.cmd` that did not clear gateway state and pointed
+   `HERMES_RUNTIME_DIR` at `runtime\` (a README pointer, not the payload). The
+   `1.0.6-offline` bundle in this project ships the corrected launcher, so this cause only
+   applies to installs carried over from the older ZIP (the 0.22.5 ZIPs have been removed
+   from `artifacts\`); if you still have one on a target machine, run
+   `apply-fix.ps1 -Root <install>` from `offline-fix-kit`.
+2. **More than one gateway.** Hermes supports exactly one gateway process per machine.
+   Every extra install folder (`C:\hermes-test`, `%USERPROFILE%\.hermes`,
+   `%LOCALAPPDATA%\hermes`, old `test-install*`) spawns its own detached gateway, and the
+   desktop refuses ones from another logon session with `gateway_other_session` — it then
+   retries every 60 s indefinitely.
+3. **Stale bookkeeping** in `data\gateway.pid` / `gateway.lock` / `gateway_state.json`
+   pointing at a dead PID.
+4. **Antivirus first-scan cost.** The payload has ~62,000 files including a full CPython
+   3.14 venv. Defender real-time scanning of that tree on first launch can push the cold
+   gateway boot past the deadline. Add an exclusion for the install folder.
+
+Repair:
 
 ```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File launcher\recover-gateway.ps1 -AllHomes -StopForeign -TelegramOff
 powershell -NoProfile -ExecutionPolicy Bypass -File launcher\verify-offline.ps1
+launcher\HermesPortable.cmd
 ```
 
-The last check runs `hermes gateway ensure --json` and PASSes only when the gateway
-reports `"state": "ready"` and prints its loopback endpoint.
+Optional pre-warm (makes the desktop attach instantly on the next launch):
 
-### Notes that matter offline
-
-- The gateway HTTP port is **ephemeral** (the OS picks it). `gateway_port` in
-  `config\hermes-portable.ini` and any `gateway.port` in `config.yaml` are advisory and
-  are not used by the desktop app — do not try to reserve a port.
-- A messaging platform with a bad credential (for example a revoked Telegram bot token)
-  makes the gateway exit with a non-retryable startup conflict, which surfaces as the
-  same "couldn't start" banner. Keep platform tokens out of `config.yaml` unless the
-  platform is actually used.
-- `HERMES_HOME` set in the Windows user environment overrides the bundle. The launcher
-  overrides it for the app process; if you want it fixed permanently, run `launcher\setup.ps1`
-  and use the `data_root` it writes.
-- To restore an older session history, use the official backup archive:
-  ```powershell
-  launcher\..\app\resources\agent-payload\bin\hermes.exe import session-backup.zip --force
-  ```
-  with `HERMES_HOME` pointed at your `data\` folder. Import deliberately skips
-  `gateway.pid`, `gateway.lock` and `gateway_state.json`, so it cannot re-introduce
-  stale gateway state.
+```powershell
+$env:HERMES_HOME = "<install>\data"
+<install>\app\resources\agent-payload\bin\hermes.exe gateway ensure --json --timeout 180
+```
 
 ## 7. Offline rules
-- 31 skills are offline-capable and enabled; 180 network-dependent skills are shipped but disabled by default.
+- 29 skills are offline-capable and enabled; 156 network-dependent skills are shipped but disabled by default (re-scanned for commit `aeae002b2fc` with `scripts\skill_scan.py`).
 - Web toolsets are off (`toolsets.web: false`).
 - No cloud provider keys are required or used.

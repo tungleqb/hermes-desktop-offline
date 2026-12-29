@@ -15,15 +15,15 @@
 | data は vendor server 上 | すべて install 目录（`data/`, `work/`, `cache/`) に保存 |
 | install 時 download | SHA-256 manifest: 初回実行前に全 file 検証 |
 | online auto-update | offline update ZIP（USB/LAN 転送）、integrity 検証、downgrade 拒否、auto-backup |
-| skills 按需 download | 230 skills 包含; 31 完全 offline, 180 network 依存は自動 disable |
+| skills 按需 download | 204 skills 包含; 31 完全 offline, 180 network 依存は自動 disable |
 | `%USERPROFILE%` 固定 | portable: 自定义 path, USB から実行可 |
 
 **用途:** internet ない factory/lab network, government/defense air-gap PC, privacy-sensitive 業務（医療・法律・金融), network 不稳定 region。
 
 ## 特徴
 
-- 📦 **単一 ZIP すべて包含** (~1.82 GiB, 58,180 files): Electron + agent payload + Python 3.14.9 + skills + launcher + docs
-- 🔐 **integrity-first**: `checksums.sha256` (58,179 entries) setup 時検証
+- 📦 **単一 ZIP すべて包含** (~1.70 GiB, 56,981 files): Electron + agent payload + Python 3.14.9 + skills + launcher + docs
+- 🔐 **integrity-first**: `checksums.sha256` (56,979 entries) setup 時検証
 - 🧩 **offline-safe skills**: network 依存 skills 自動 disable（理由明示）
 - 🔄 **安全 offline update**: manifest + checksum 検証, backup, component-scoped update, downgrade 拒否
 - ⚙️ **path 設定可**: install root, data/work/cache root, gateway port gateway port (ini の `gateway_port` 参考値のみ — gateway は OS 選択の ephemeral loopback port を使用), local model base URL

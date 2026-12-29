@@ -2,7 +2,7 @@
 
 **Project:** Hermes Desktop Offline Installer (`D:\dev\hermes-desktop-offline`)
 **Target:** Windows 10 and 11 x64, fully runnable with **no Internet access** after the ZIP is transferred. Portable folder install - no MSIX, no signing, no registry writes.
-**Upstream source:** `D:\dev\hermes-agent` (NousResearch/hermes-agent), tag `v0.22.5`, Electron `44.9.3`, pinned CPython `3.14.9+20261021`, Node `26.12.1`, npm `12.0.2` (all pinned in `pm/lock.json`).
+**Upstream source:** `D:\dev\hermes-agent` (NousResearch/hermes-agent), commit `aeae002b2fc` (`origin/main`, agent version `1.0.6`), Electron `44.12.1`, pinned CPython `3.14.9+20261021`, Node `26.15.1`, npm `12.2.2` (all pinned in `pm/lock.json`). Note: this revision no longer ships the llamacpp GPU variants (`hip`/`vulkan`/`cuda`) in the payload tool store, so the `-Slim hip,vulkan` prune is a no-op for this build.
 **Builds on:** the findings in [01_investigation.md](./01_investigation.md) - the official MSIX path is unusable offline (ATS signing cert + Windows 11 22621 floor), so the portable `--dir` output is the only viable artifact.
 
 This document defines the four subsystems: the **build pipeline**, the **payload layout**, the **update mechanism**, and the **offline feature matrix**.
@@ -249,17 +249,9 @@ repo              = runtime\hermes-agent
 mode              = strict                          ; strict | lan | permissive
 local_base_url    = http://127.0.0.1:11434/v1      ; Ollama / LM Studio / llama.cpp server
 local_model       = qwen3:14b
-gateway_port      = 8787                            ; advisory only - see note below
+gateway_port      = 8787                            ; loopback only
 allow_lan         = false
 ```
-
-> **Note on `gateway_port`.** The Hermes gateway binds an OS-chosen *ephemeral*
-> loopback port (`start_gateway_api(runner, host="127.0.0.1", port=0)`), and the
-> desktop discovers it through the gateway's control pipe rather than a fixed
-> port. `gateway_port` here is therefore informational: it is not read by the
-> Electron backend and reserving that port in Windows is unnecessary. Do not
-> diagnose connection failures by checking whether the port is listening — use
-> `launcher\verify-offline.ps1` or `launcher\recover-gateway.ps1` instead.
 
 Equivalent environment the launcher exports before starting `app\Hermes.exe`:
 
@@ -381,7 +373,7 @@ The desktop `electron-updater` feed (`publish` in `electron-builder.config.cjs`,
 | LLM inference | `model.base_url` -> `127.0.0.1` (Ollama, LM Studio, llama.cpp server) | Model weights must be downloaded on the build host and shipped in `runtime\models\` or installed before the air gap |
 | Vision / auxiliary tasks | `auxiliary.vision.provider` pointed at the local model | Cloud aux fallback is disabled in `strict` mode |
 | Browser tool against localhost | Chromium auto-spawn for LAN/localhost URLs | Only when `allow_lan = true` |
-| Loopback gateway | gateway binds `127.0.0.1` on an ephemeral port | Same-machine clients only; `gateway_port` in the ini is advisory, not a bound port |
+| Loopback gateway | `gateway_port = 8787` | Same-machine clients only |
 
 ### 6.2 Requires internet (degrades, never crashes)
 

@@ -108,6 +108,7 @@ $launcherFiles = @(
     "HermesPortable.deps.json",
     "HermesPortable.cs",
     "recover-gateway.ps1",
+    "diagnose-backend.ps1",
     "verify-offline.ps1",
     "setup.ps1",
     "update-offline.ps1"

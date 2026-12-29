@@ -1,4 +1,4 @@
-﻿<#
+<#
   recover-gateway.ps1 - offline gateway recovery for the Hermes portable bundle.
 
   Fixes the failure modes that make the desktop show

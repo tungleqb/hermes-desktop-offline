@@ -1,4 +1,4 @@
-﻿# Fix offline: hướng dẫn copy sang máy offline (Tiếng Việt)
+# Fix offline: hướng dẫn copy sang máy offline (Tiếng Việt)
 
 Ngày sửa: 2026-11-08. Bundle chuẩn: `D:\dev\hermes-desktop-offline\final-check`
 ZIP đã vá: `D:\dev\hermes-desktop-offline\artifacts\Hermes-Offline-0.22.5-offline-win-x64.patched.zip`

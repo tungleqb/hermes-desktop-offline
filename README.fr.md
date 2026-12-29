@@ -4,7 +4,7 @@
 
 Autres langues : [English](README.md) · [简体中文](README.zh-CN.md) · [Tiếng Việt](README.vi.md) · [Español](README.es.md) · [Deutsch](README.de.md) · [日本語](README.ja.md) · [Русский](README.ru.md)
 
-> **Hermes Desktop Offline** emballe l'application de bureau [Hermes Agent](https://github.com/NousResearch/hermes-agent) dans un bundle Windows auto-suffisant, prêt pour l'air-gap : application Electron, runtime Python 3.14, payload de l'agent et 230 skills — tous vérifiés par SHA-256, exécutés contre un **modèle local** (Ollama, LM Studio, vLLM en LAN). Aucun compte cloud, aucune clé API, aucun réseau après l'installation.
+> **Hermes Desktop Offline** emballe l'application de bureau [Hermes Agent](https://github.com/NousResearch/hermes-agent) dans un bundle Windows auto-suffisant, prêt pour l'air-gap : application Electron, runtime Python 3.14, payload de l'agent et 204 skills — tous vérifiés par SHA-256, exécutés contre un **modèle local** (Ollama, LM Studio, vLLM en LAN). Aucun compte cloud, aucune clé API, aucun réseau après l'installation.
 
 ## Ce qui change par rapport à la version en ligne
 
@@ -15,7 +15,7 @@ Autres langues : [English](README.md) · [简体中文](README.zh-CN.md) · [Ti�
 | Données sur les serveurs du fournisseur | Tout reste dans votre dossier d'installation (`data/`, `work/`, `cache/`) |
 | Téléchargements à l'installation | Manifeste SHA-256 : chaque fichier vérifié avant le premier lancement |
 | Mise à jour automatique en ligne | ZIP de mise à jour transféré par USB/LAN, intégrité vérifiée, refus du downgrade, sauvegarde automatique |
-| Skills téléchargés à la demande | 230 skills inclus ; 31 entièrement offline, 180 dépendants du réseau désactivés automatiquement |
+| Skills téléchargés à la demande | 204 skills inclus ; 31 entièrement offline, 180 dépendants du réseau désactivés automatiquement |
 | Lié à `%USERPROFILE%` | Portable : chemins personnalisés, exécutable depuis une clé USB |
 
 **Cas d'usage :** usines et laboratoires sans internet, PC gouvernementaux air-gap, secteurs sensibles (santé, juridique, finance), zones à connectivité instable.

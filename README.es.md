@@ -4,7 +4,7 @@
 
 Otros idiomas: [English](README.md) · [简体中文](README.zh-CN.md) · [Tiếng Việt](README.vi.md) · [Français](README.fr.md) · [Deutsch](README.de.md) · [日本語](README.ja.md) · [Русский](README.ru.md)
 
-> **Hermes Desktop Offline** empaqueta la app de escritorio [Hermes Agent](https://github.com/NousResearch/hermes-agent) en un bundle autocontenido para Windows listo para entornos air-gap: app Electron, runtime Python 3.14, payload del agente y 230 skills — todo verificado con SHA-256 y ejecutado contra un **modelo local** (Ollama, LM Studio, vLLM en LAN). Sin cuenta en la nube, sin API key, sin red tras la instalación.
+> **Hermes Desktop Offline** empaqueta la app de escritorio [Hermes Agent](https://github.com/NousResearch/hermes-agent) en un bundle autocontenido para Windows listo para entornos air-gap: app Electron, runtime Python 3.14, payload del agente y 204 skills — todo verificado con SHA-256 y ejecutado contra un **modelo local** (Ollama, LM Studio, vLLM en LAN). Sin cuenta en la nube, sin API key, sin red tras la instalación.
 
 ## Diferencias frente a la versión online
 
@@ -15,7 +15,7 @@ Otros idiomas: [English](README.md) · [简体中文](README.zh-CN.md) · [Tiế
 | Datos en servidores del proveedor | Todo queda en tu carpeta de instalación (`data/`, `work/`, `cache/`) |
 | Descargas durante la instalación | Manifiesto SHA-256: cada archivo se verifica antes de la primera ejecución |
 | Actualización automática por internet | ZIP de actualización transferido por USB/LAN, integridad verificada, rechaza downgrade, backup automático |
-| Skills descargados bajo demanda | 230 skills incluidos; 31 totalmente offline, 180 dependientes de red se desactivan automáticamente |
+| Skills descargados bajo demanda | 204 skills incluidos; 31 totalmente offline, 180 dependientes de red se desactivan automáticamente |
 | Ligado a `%USERPROFILE%` | Portable: rutas personalizadas; ejecutable desde USB |
 
 **Casos de uso:** fábricas y laboratorios sin internet, PCs gubernamentales air-gap, sectores sensibles (salud, legal, finanzas), regiones con conectividad irregular.

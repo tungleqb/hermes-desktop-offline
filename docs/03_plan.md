@@ -14,7 +14,7 @@
 - TC-1.2: không có download lúc runtime → grep launcher/setup cho `Invoke-WebRequest|curl|pip install|npm install` phải trả 0 match.
 
 ## Pha 2 — Chuẩn bị input (đang chạy)
-- AC: `prepared.json` sinh ra thành công trên WindyPC (commit bf0203a794a, target win32-x64).
+- AC: `prepared.json` sinh ra thành công trên WindyPC (commit aeae002b2fc, target win32-x64).
 - AC: skill inventory phân loại 211 skill → 31 offline-capable + 15 skill Anthropic (docx/xlsx/pptx/pdf/...) + libs.
 - TC-2.1: `python scripts/bundles/desktop.py --commit <sha> --variant bundled --prepare-only` exit 0.
 - TC-2.2: `skill_scan.py` ra `skill_inventory.json` có ≥200 entries, mỗi entry có flag `needs_api`.

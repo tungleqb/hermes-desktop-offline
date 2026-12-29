@@ -8,7 +8,7 @@
 | R4 | Junction placement breaks if install root is on network share | Broken payload | `IsLocalNTFS` check in `setup.ps1`; refuse junction, fall back to copy | Implemented |
 | R5 | Antivirus flags 1,100+ bundled PE binaries | False positives, blocked launch | `sanitize-pe` pass already run by upstream build; ship checksums; document allow-listing | Upstream handles |
 | R6 | Copilot agent in VS Code writes to the wrong window (user warned: the open VS Code window is **not** this project) | Corrupting unrelated code | Every Copilot prompt is prefixed with the absolute project path `D:\dev\hermes-desktop-offline`; verify `editorFile`/open tabs before sending; open the project folder explicitly first | Active guard |
-| R7 | Version drift between repo `main` and pinned commit | Reproducibility loss | Pin commit `bf0203a794a07aac3ff764972ab9087baa4e4f4e` (v0.22.5) in manifest; build script takes `--commit` | Implemented |
+| R7 | Version drift between repo `main` and pinned commit | Reproducibility loss | Pin commit `aeae002b2fcbdb327d9295ce8443dbcb0f0c5109` (agent 1.0.6) in manifest; build script takes `--commit` | Implemented |
 | R8 | No code signing | SmartScreen warnings | Document; optional self-sign later; checksums give integrity, not authenticity | Open |
 | R9 | Local model quality/latency (GTX 1060 6GB / RTX 2060 12GB) | Poor UX | llamacpp-cpu + quantized models; recommend 7–14B Q4; LAN vLLM as primary | Open |
 

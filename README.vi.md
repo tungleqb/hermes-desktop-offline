@@ -4,7 +4,7 @@
 
 Ngôn ngữ khác: [English](README.md) · [简体中文](README.zh-CN.md) · [Español](README.es.md) · [Français](README.fr.md) · [Deutsch](README.de.md) · [日本語](README.ja.md) · [Русский](README.ru.md)
 
-> **Hermes Desktop Offline** đóng gói [Hermes Agent](https://github.com/NousResearch/hermes-agent) thành một bộ cài Windows tự chứa, chạy được trong môi cách ly hoàn toàn (air-gap): app Electron, runtime Python 3.14, payload agent và 230 skills — tất cả được xác minh SHA-256, chạy với **model local** (Ollama, LM Studio, vLLM trên LAN). Không tài khoản cloud, không API key, không mạng sau khi cài.
+> **Hermes Desktop Offline** đóng gói [Hermes Agent](https://github.com/NousResearch/hermes-agent) thành một bộ cài Windows tự chứa, chạy được trong môi cách ly hoàn toàn (air-gap): app Electron, runtime Python 3.14, payload agent và 204 skills — tất cả được xác minh SHA-256, chạy với **model local** (Ollama, LM Studio, vLLM trên LAN). Không tài khoản cloud, không API key, không mạng sau khi cài.
 
 ## Tại sao khác biệt so với bản online
 
@@ -15,15 +15,15 @@ Ngôn ngữ khác: [English](README.md) · [简体中文](README.zh-CN.md) · [E
 | Dữ liệu | Server của hãng, gắn tài khoản | Toàn bộ nằm trong thư mục cài (`data/`, `work/`, `cache/`) |
 | Tính reproducibility | Download lúc cài | Manifest SHA-256: mọi file được verify trước chạy |
 | Cập nhật | Auto-update qua internet | ZIP update chuyển qua USB/LAN, verify checksum, refuse downgrade, tự backup |
-| Skills | Download on demand | 230 skills bundled; 31 offline hoàn toàn, 180 phụ thuộc mạng tự disable |
+| Skills | Download on demand | 204 skills bundled; 29 offline hoàn toàn, 156 phụ thuộc mạng tự disable |
 | Portable | Gắn `%USERPROFILE%` | Path tùy chỉnh: `--DataRoot`, `--WorkRoot`, `--CacheRoot`; chạy từ USB |
 
 **Use case:** nhà xưởng/phòng lab không có internet, máy air-gap của cơ quan chính phủ, công việc nhạy cảm privacy (y tế, luật, tài chính), khu vực mạng không ổn định, và bất kỳ ai muốn AI agent local không "phone home".
 
 ## Điểm nổi bật
 
-- 📦 **Một ZIP duy nhất** (~1.82 GiB, 58,180 files): Electron app + agent payload + Python 3.14.9 + skills + launcher + docs.
-- 🔐 **Integrity-first**: `checksums.sha256` (58,179 entries) verify khi setup; file missing/tampered báo ngay.
+- 📦 **Một ZIP duy nhất** (~1.70 GiB, 56,981 files): Electron app + agent payload + Python 3.14.9 + skills + launcher + docs.
+- 🔐 **Integrity-first**: `checksums.sha256` (56,979 entries) verify khi setup; file missing/tampered báo ngay.
 - 🧩 **Skills offline-safe**: scan dependency mạng; skill offline enable, skill cloud disable kèm lý do.
 - 🔄 **Update offline an toàn**: validate manifest + checksum, backup install hiện tại, update theo component, refuse downgrade.
 - ⚙️ **Path cấu hình được**: install root, data/work/cache root, gateway port gateway port (`gateway_port` trong ini chỉ mang tính advisory — gateway bind một port loopback ephemeral do OS chọn), local model base URL.
