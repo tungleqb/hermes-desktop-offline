@@ -4,7 +4,7 @@
   Usage:  .\scripts\build-offline.ps1 -Commit bf0203a794a07aac3ff764972ab9087baa4e4f4e [-Variant bundled] [-Out artifacts]
 #>
 param(
-  [string]$Commit = "bf0203a794a07aac3ff764972ab9087baa4e4f4e",
+  [string]$Commit = "aeae002b2fcbdb327d9295ce8443dbcb0f0c5109",
   [string]$Tag = "",
   [string]$Variant = "bundled",
   [string]$Out = "D:\dev\hermes-desktop-offline\artifacts",
@@ -53,12 +53,17 @@ Copy-Item "$proj\artifacts\skill_inventory.json" "$stage\skills-bundle\skill_inv
 
 Copy-Item "$proj\config\config.yaml.template" "$stage\config\config.yaml.template"
 Copy-Item "$proj\config\providers.local.yaml" "$stage\config\providers.local.yaml"
-Copy-Item "$proj\config\hermes-portable.ini"   "$stage\config\hermes-portable.ini"
+# hermes-portable.ini is generated on the target machine by launcher\setup.ps1; ship
+# it only if a host-side template exists.
+if (Test-Path "$proj\config\hermes-portable.ini") {
+  Copy-Item "$proj\config\hermes-portable.ini" "$stage\config\hermes-portable.ini"
+}
 Copy-Item "$proj\installer\setup.ps1"          "$stage\launcher\setup.ps1"
 Copy-Item "$proj\installer\HermesPortable.cmd" "$stage\launcher\HermesPortable.cmd"
 Copy-Item "$proj\scripts\verify-offline.ps1"   "$stage\launcher\verify-offline.ps1"
 Copy-Item "$proj\scripts\update-offline.ps1"   "$stage\launcher\update-offline.ps1"
-Copy-Item "$proj\scripts\recover-gateway.ps1"  "$stage\launcher\recover-gateway.ps1" -ErrorAction SilentlyContinue
+Copy-Item "$proj\scripts\recover-gateway.ps1"   "$stage\launcher\recover-gateway.ps1" -ErrorAction SilentlyContinue
+Copy-Item "$proj\scripts\diagnose-backend.ps1"   "$stage\launcher\diagnose-backend.ps1" -ErrorAction SilentlyContinue
 
 # Portable launcher: build the .cs when a .NET SDK is available, otherwise ship the
 # .cmd fallback only (HermesPortable.cmd needs no compiler).
@@ -99,9 +104,11 @@ if (Test-Path "$proj\launcher-src\HermesPortable.cs") {
 Copy-Item "$proj\docs\OFFLINE-QUICKSTART.md"   "$stage\docs\OFFLINE-QUICKSTART.md" -ErrorAction SilentlyContinue
 
 Write-Host "== [3/5] checksums =="
-$files = Get-ChildItem $stage -Recurse -File
+# manifest.json and checksums.sha256 are listed separately; hashing themselves is
+# self-referential, so they stay out of the integrity list.
+$files = Get-ChildItem $stage -Recurse -File | Where-Object { $_.FullName -ne "$stage\manifest.json" -and $_.FullName -ne "$stage\checksums.sha256" }
 $lines = foreach ($f in $files) {
-  $h = (Get-FileHash $f.FullName -Algorithm SHA256).Hash.ToLower()
+  $h = (Get-FileHash -LiteralPath $f.FullName -Algorithm SHA256).Hash.ToLower()
   $rel = $f.FullName.Substring($stage.Length + 1)
   "$h  $rel"
 }
@@ -139,3 +146,4 @@ if (-not (Test-Path $zipPath)) {
 }
 Copy-Item "$stage\manifest.json" "$Out\$zipName.manifest.json"
 Write-Host "DONE: $zipPath ($([math]::Round((Get-Item $zipPath).Length/1MB,1)) MB)"
+

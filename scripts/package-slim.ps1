@@ -1,25 +1,41 @@
-param([string]$Slim = "hip")
+param(
+  [string]$Slim = "hip",
+  [string]$Unpacked = "",
+  [string]$Version = ""
+)
 # package-offline with optional tool pruning for air-gap bundles
 $ErrorActionPreference = 'Stop'
 $Repo = 'D:\dev\hermes-agent'
 $proj = 'D:\dev\hermes-desktop-offline'
 $Out = "$proj\artifacts"
-$unpacked = "$Repo\apps\desktop\release\win-unpacked"
+$unpacked = if ($Unpacked) { $Unpacked } else { "$Repo\apps\desktop\release\win-unpacked" }
+if (-not (Test-Path "$unpacked\resources\install-stamp.json")) {
+  throw "install-stamp.json not found in $unpacked\resources - run scripts\build-offline.ps1 first"
+}
 $stamp = Get-Content "$unpacked\resources\install-stamp.json" -Raw | ConvertFrom-Json
-$version = '0.22.5-offline'
+# Version comes from the build stamp (displayVersion/baseVersion), never hardcoded.
+if (-not $Version) {
+  $Version = $stamp.displayVersion
+  if (-not $Version -or $Version -eq '0.0.0') { $Version = $stamp.baseVersion }
+  if (-not $Version -or $Version -eq '0.0.0') { $Version = 'local' }
+}
+$version = "$Version-offline"
 
 $stage = "$Out\stage"
 if (Test-Path $stage) { Remove-Item $stage -Recurse -Force }
 New-Item -ItemType Directory -Force -Path "$stage\app", "$stage\runtime", "$stage\skills-bundle", "$stage\config", "$stage\launcher", "$stage\docs" | Out-Null
 
 Copy-Item "$unpacked\*" "$stage\app" -Recurse
+$pruned = New-Object System.Collections.Generic.List[string]
 if ($Slim) {
   foreach ($pat in ($Slim -split '[,\s]+')) {
     Get-ChildItem "$stage\app\resources\agent-payload\tools" -Directory | Where-Object { $_.Name -match $pat } | ForEach-Object {
       Write-Host "pruning tool: $($_.Name)"
       Remove-Item $_.FullName -Recurse -Force
+      $pruned.Add($_.Name)
     }
   }
+  if ($pruned.Count -eq 0) { Write-Host "note: nothing matched -Slim ($Slim); upstream ships no GPU llamacpp variants at this revision" }
 }
 New-Item -ItemType Directory -Force -Path "$stage\runtime" | Out-Null
 Set-Content -Path "$stage\runtime\README.txt" -Value "Agent runtime lives inside app\resources\agent-payload." -Encoding UTF8
@@ -43,12 +59,14 @@ if ($launcherExe) { Copy-Item $launcherExe.FullName "$stage\launcher\HermesPorta
 else { Write-Host "WARNING: launcher exe not built; only .cmd fallback available" }
 foreach ($d in Get-ChildItem "$proj\docs" -File) { Copy-Item $d.FullName "$stage\docs\$($d.Name)" }
 
-$files = Get-ChildItem $stage -Recurse -File
+# The manifest and its own checksum list cannot be self-referential, so they are
+# listed as components but excluded from checksums.sha256.
+$files = Get-ChildItem $stage -Recurse -File | Where-Object { $_.FullName -ne "$stage\manifest.json" -and $_.FullName -ne "$stage\checksums.sha256" }
 $lines = New-Object System.Collections.Generic.List[string]
 $skipped = 0
 foreach ($f in $files) {
   try {
-    $h = (Get-FileHash $f.FullName -Algorithm SHA256 -ErrorAction Stop).Hash
+    $h = (Get-FileHash -LiteralPath $f.FullName -Algorithm SHA256 -ErrorAction Stop).Hash
     if (-not $h) { $skipped++; continue }
     $lines.Add($h.ToLower() + "  " + $f.FullName.Substring($stage.Length + 1))
   } catch { $skipped++ }
@@ -77,14 +95,17 @@ $manifest = [ordered]@{
 Set-Content -Path "$stage\manifest.json" -Value ($manifest | ConvertTo-Json -Depth 5) -Encoding UTF8
 
 $zipName = "Hermes-Offline-$version-win-x64.zip"
+Write-Host "bundle version: $version (commit $($stamp.commit))"
 $zipPath = Join-Path $Out $zipName
 if (Test-Path $zipPath) { Remove-Item $zipPath -Force }
 Write-Host "zipping $([math]::Round(($files | Measure-Object -Property Length -Sum).Sum/1GB,2)) GB ..."
-$sevenZ = 'D:\dev\hermes-agent\.cache\desktop-inputs\packager\builder\7zip@1.0.0\7zip-win-x64-a34pt\bin\7za.exe'
-if (Test-Path $sevenZ) {
-  & $sevenZ a -tzip $zipPath "$stage\app" "$stage\runtime" "$stage\skills-bundle" "$stage\config" "$stage\launcher" "$stage\docs" "$stage\manifest.json" "$stage\checksums.sha256" -mx=1 | Select-Object -Last 5
+$sevenZCandidates = Get-ChildItem "$Repo\.cache" -Recurse -File -Filter 7za.exe -ErrorAction SilentlyContinue | Select-Object -First 1
+$sevenZ = if ($sevenZCandidates) { $sevenZCandidates.FullName } else { '' }
+if ($sevenZ) {
+  Write-Host "using 7za: $sevenZ"
+  & $sevenZ a -tzip $zipPath "$stage\app" "$stage\runtime" "$stage\skills-bundle" "$stage\config" "$stage\launcher" "$stage\launcher-src" "$stage\docs" "$stage\manifest.json" "$stage\checksums.sha256" -mx=1 | Select-Object -Last 5
 } else {
-  Compress-Archive -Path "$stage\app", "$stage\runtime", "$stage\skills-bundle", "$stage\config", "$stage\launcher", "$stage\docs", "$stage\manifest.json", "$stage\checksums.sha256" -DestinationPath $zipPath -CompressionLevel Fastest
+  Compress-Archive -Path "$stage\app", "$stage\runtime", "$stage\skills-bundle", "$stage\config", "$stage\launcher", "$stage\launcher-src", "$stage\docs", "$stage\manifest.json", "$stage\checksums.sha256" -DestinationPath $zipPath -CompressionLevel Fastest
 }
 Copy-Item "$stage\manifest.json" "$Out\$zipName.manifest.json"
 Write-Host "DONE: $zipPath ($([math]::Round((Get-Item $zipPath).Length/1MB,1)) MB)"

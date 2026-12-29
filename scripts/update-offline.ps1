@@ -46,8 +46,8 @@ foreach ($line in Get-Content "$staged\checksums.sha256") {
   if (-not $line) { continue }
   $h, $rel = $line -split '  ', 2
   $f = Join-Path $staged $rel
-  if (-not (Test-Path $f)) { Write-Host "MISSING $rel"; $bad++; continue }
-  if ((Get-FileHash $f -Algorithm SHA256).Hash.ToLower() -ne $h) { Write-Host "MISMATCH $rel"; $bad++ }
+  if (-not (Test-Path -LiteralPath $f)) { Write-Host "MISSING $rel"; $bad++; continue }
+  if ((Get-FileHash -LiteralPath $f -Algorithm SHA256).Hash.ToLower() -ne $h) { Write-Host "MISMATCH $rel"; $bad++ }
 }
 if ($bad -gt 0) { throw "integrity check failed: $bad files" }
 Write-Host "Integrity OK ($bad mismatches)"
@@ -106,3 +106,4 @@ if (Test-Path "$root\launcher\verify-offline.ps1") { & "$root\launcher\verify-of
 Copy-Item "$staged\manifest.json" "$root\manifest.json" -Force
 Add-Content -Path "$root\updates\history.log" -Value "$stamp update to $($newManifest.version) from $Zip"
 Write-Host "Update complete: $($newManifest.version)"
+

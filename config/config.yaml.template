@@ -18,3 +18,8 @@ gateway:
 # Toolsets: web disabled in strict offline
 toolsets:
   web: false
+
+# Config schema stamp matching hermes-agent 1.0.6 (hermes_cli/config_defaults.py).
+# Seeding it here keeps launcher\verify-offline.ps1 green and avoids a migration pass
+# on first launch.
+_config_version: 64

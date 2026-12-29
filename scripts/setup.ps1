@@ -42,8 +42,8 @@ if (Test-Path "$root\checksums.sha256") {
     if (-not $line) { continue }
     $h, $rel = $line -split '  ', 2
     $f = Join-Path $root $rel
-    if (-not (Test-Path $f)) { Write-Host "  MISSING: $rel"; $bad++; continue }
-    if ((Get-FileHash $f -Algorithm SHA256).Hash.ToLower() -ne $h.ToLower()) { Write-Host "  MISMATCH: $rel"; $bad++ }
+    if (-not (Test-Path -LiteralPath $f)) { Write-Host "  MISSING: $rel"; $bad++; continue }
+    if ((Get-FileHash -LiteralPath $f -Algorithm SHA256).Hash.ToLower() -ne $h.ToLower()) { Write-Host "  MISMATCH: $rel"; $bad++ }
   }
   if ($bad -gt 0) { Write-Host "WARNING: $bad file(s) failed integrity check." } else { Write-Host "  OK" }
 }
@@ -74,7 +74,7 @@ foreach ($p in @($DataRoot, $WorkRoot, $CacheRoot)) {
 # 3. seed config (never overwrite)
 $cfg = Join-Path $DataRoot "config.yaml"
 if (-not (Test-Path $cfg)) {
-  Copy-Item "$root\config\config.yaml.template" $cfg
+  [System.IO.File]::WriteAllBytes($cfg, [System.IO.File]::ReadAllBytes("$root\config\config.yaml.template"))
   Write-Host "Seeded config: $cfg"
 } else {
   Write-Host "Existing config kept: $cfg"
@@ -82,11 +82,11 @@ if (-not (Test-Path $cfg)) {
 
 # 4. provider preset
 if ($LocalBaseUrl) {
-  $text = Get-Content $cfg -Raw
+  $text = [System.IO.File]::ReadAllText($cfg)
   if ($text -notmatch '(?m)^model:') {
     $text = "model:\n  provider: openai-compatible\n  base_url: $LocalBaseUrl\n  model: $LocalModel\n" + $text
   }
-  Set-Content -Path $cfg -Value $text -Encoding UTF8
+  [System.IO.File]::WriteAllText($cfg, $text, [System.Text.Encoding]::UTF8)
 }
 
 # 5. payload is embedded in app\resources\agent-payload; optionally expose a
@@ -131,3 +131,4 @@ if (Test-Path "$root\launcher\verify-offline.ps1") {
   & "$root\launcher\verify-offline.ps1" -Root $root
 }
 Write-Host "Setup complete. Launch: $root\launcher\HermesPortable.cmd"
+
